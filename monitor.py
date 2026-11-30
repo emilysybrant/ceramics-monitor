@@ -86,7 +86,7 @@ previous = SNAPSHOT_FILE.read_text(encoding="utf-8").strip() if SNAPSHOT_FILE.ex
 has_baseline = bool(previous)
 changed = has_baseline and previous != digest
 catch_up = os.environ.get("CATCH_UP", "").lower() == "true"
-should_notify = changed or (catch_up and not has_baseline)
+should_notify = changed or catch_up
 
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 (STATE_DIR / "current.sha256").write_text(digest + "\n", encoding="utf-8")
