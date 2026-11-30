@@ -38,7 +38,7 @@ class VisiblePageParser(HTMLParser):
 
     def handle_data(self, data):
         if not self.ignored_depth:
-            value = re.sub(r"\\s+", " ", data).strip()
+            value = re.sub(r"\s+", " ", data).strip()
             if value:
                 self.parts.append(value)
 
@@ -77,7 +77,7 @@ raw_html = fetch_page()
 parser = VisiblePageParser()
 parser.feed(raw_html)
 canonical = html.unescape(" ".join(parser.parts))
-canonical = re.sub(r"\\s+", " ", canonical).strip()
+canonical = re.sub(r"\s+", " ", canonical).strip()
 if len(canonical) < 200:
     raise SystemExit("Fetched page did not contain enough visible content; refusing to update the saved baseline.")
 
@@ -89,11 +89,11 @@ catch_up = os.environ.get("CATCH_UP", "").lower() == "true"
 should_notify = changed or (catch_up and not has_baseline)
 
 STATE_DIR.mkdir(parents=True, exist_ok=True)
-(STATE_DIR / "current.sha256").write_text(digest + "\\n", encoding="utf-8")
+(STATE_DIR / "current.sha256").write_text(digest + "\n", encoding="utf-8")
 
 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-    output.write(f"page_changed={'true' if should_notify else 'false'}\\n")
-    output.write(f"has_baseline={'true' if has_baseline else 'false'}\\n")
+    output.write(f"page_changed={'true' if should_notify else 'false'}\n")
+    output.write(f"has_baseline={'true' if has_baseline else 'false'}\n")
 
 print(f"Fetched {len(raw_html)} HTML characters; visible-content fingerprint: {digest}")
 if should_notify:
