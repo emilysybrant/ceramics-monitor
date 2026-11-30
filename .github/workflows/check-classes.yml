@@ -1,13 +1,18 @@
-name: Check Spring 2027 ceramics classes
+name: Monitor Evanston Art Center ceramics page
 
 on:
   workflow_dispatch:
     inputs:
       test_email:
-        description: Send a test email instead of running production alert logic
+        description: Send a test email instead of processing page changes
         required: false
         type: boolean
         default: true
+      catch_up:
+        description: Send one catch-up alert if no page snapshot exists yet
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,19 +28,23 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Restore alert state
-        id: alert-cache
+      - name: Restore previous page snapshot
+        id: page-cache
         uses: actions/cache@v4
         with:
-          path: .alert-state
-          key: spring-2027-ceramics-alert-sent-v1
+          path: .page-state/snapshot.sha256
+          key: ceramics-page-snapshot-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ceramics-page-snapshot-
 
-      - name: Check ceramics page
+      - name: Check ceramics page for changes
         id: check
+        env:
+          CATCH_UP: ${{ inputs.catch_up }}
         run: python monitor.py
 
       - name: Send test notification
-        if: github.event_name == 'workflow_dispatch' && inputs.test_email == true
+        if: inputs.test_email == true
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
@@ -44,8 +53,8 @@ jobs:
           TEST_MODE: "true"
         run: python notify.py
 
-      - name: Send notification
-        if: github.event_name == 'workflow_dispatch' && inputs.test_email == false && steps.check.outputs.spring_2027_found == 'true' && steps.alert-cache.outputs.cache-hit != 'true'
+      - name: Send page-change notification
+        if: inputs.test_email == false && steps.check.outputs.page_changed == 'true'
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
@@ -53,6 +62,8 @@ jobs:
           NOTIFY_EMAIL_2: ${{ secrets.NOTIFY_EMAIL_2 }}
         run: python notify.py
 
-      - name: Record that the alert was sent
-        if: github.event_name == 'workflow_dispatch' && inputs.test_email == false && steps.check.outputs.spring_2027_found == 'true' && steps.alert-cache.outputs.cache-hit != 'true'
-        run: mkdir -p .alert-state && date -u +%FT%TZ > .alert-state/sent
+      - name: Save the new page snapshot
+        if: always() && inputs.test_email == false && (steps.check.outcome == 'success') && (steps.check.outputs.page_changed != 'true' || steps.check.outcome == 'success')
+        run: |
+          mkdir -p .page-state
+          cp .page-state/current.sha256 .page-state/snapshot.sha256
