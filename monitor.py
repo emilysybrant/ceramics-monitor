@@ -12,9 +12,15 @@ URL = "https://www.evanstonartcenter.org/school/dept/adult-classes-department/ce
 STATE_DIR = Path(".page-state")
 SNAPSHOT_FILE = STATE_DIR / "snapshot.sha256"
 
+# The live page places the department introduction and class listings between
+# these headings. Excluding everything outside this region avoids alerts from
+# global navigation, class-search filters, and unrelated page furniture.
+SECTION_START = "Welcome to the Ceramics Department!"
+SECTION_END = "Class Search"
+
 
 class VisiblePageParser(HTMLParser):
-    """Collect visible page text and destination URLs, ignoring executable/style content."""
+    """Collect page text and links in document order, ignoring non-visible content."""
 
     IGNORED = {"script", "style", "noscript", "svg", "template"}
 
@@ -38,7 +44,7 @@ class VisiblePageParser(HTMLParser):
 
     def handle_data(self, data):
         if not self.ignored_depth:
-            value = re.sub(r"\s+", " ", data).strip()
+            value = re.sub(r"\\s+", " ", data).strip()
             if value:
                 self.parts.append(value)
 
@@ -47,7 +53,7 @@ def fetch_page():
     request = urllib.request.Request(
         URL,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; CeramicsPageChangeMonitor/2.0)",
+            "User-Agent": "Mozilla/5.0 (compatible; CeramicsPageChangeMonitor/3.0)",
             "Accept": "text/html,application/xhtml+xml",
             "Cache-Control": "no-cache",
         },
@@ -73,14 +79,44 @@ def fetch_page():
     raise SystemExit(f"Could not fetch a valid ceramics page after 3 attempts: {last_error}")
 
 
-raw_html = fetch_page()
-parser = VisiblePageParser()
-parser.feed(raw_html)
-canonical = html.unescape(" ".join(parser.parts))
-canonical = re.sub(r"\s+", " ", canonical).strip()
-if len(canonical) < 200:
-    raise SystemExit("Fetched page did not contain enough visible content; refusing to update the saved baseline.")
+def extract_department_content(source):
+    parser = VisiblePageParser()
+    parser.feed(source)
 
+    start_index = next(
+        (i for i, part in enumerate(parser.parts) if SECTION_START.casefold() in part.casefold()),
+        None,
+    )
+    if start_index is None:
+        raise SystemExit(f"Could not find section start marker {SECTION_START!r}; refusing to update snapshot.")
+
+    end_index = next(
+        (i for i in range(start_index + 1, len(parser.parts))
+         if SECTION_END.casefold() in parser.parts[i].casefold()),
+        None,
+    )
+    if end_index is None:
+        raise SystemExit(f"Could not find section end marker {SECTION_END!r}; refusing to update snapshot.")
+
+    section = parser.parts[start_index:end_index]
+    # Keep the marker text in the fingerprint and preserve every class/instructor
+    # link in the section. Require multiple links so a partial/error page cannot
+    # silently become the new baseline.
+    link_count = sum(1 for part in section if part.startswith(" LINK:"))
+    canonical = html.unescape(" ".join(section))
+    canonical = re.sub(r"\\s+", " ", canonical).strip()
+
+    if len(canonical) < 500 or link_count < 5:
+        raise SystemExit(
+            f"Department section looks incomplete (text={len(canonical)}, links={link_count}); "
+            "refusing to update the saved baseline."
+        )
+
+    return canonical, link_count
+
+
+raw_html = fetch_page()
+canonical, link_count = extract_department_content(raw_html)
 digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 previous = SNAPSHOT_FILE.read_text(encoding="utf-8").strip() if SNAPSHOT_FILE.exists() else ""
 has_baseline = bool(previous)
@@ -89,16 +125,19 @@ catch_up = os.environ.get("CATCH_UP", "").lower() == "true"
 should_notify = changed or catch_up
 
 STATE_DIR.mkdir(parents=True, exist_ok=True)
-(STATE_DIR / "current.sha256").write_text(digest + "\n", encoding="utf-8")
+(STATE_DIR / "current.sha256").write_text(digest + "\\n", encoding="utf-8")
 
 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-    output.write(f"page_changed={'true' if should_notify else 'false'}\n")
-    output.write(f"has_baseline={'true' if has_baseline else 'false'}\n")
+    output.write(f"page_changed={'true' if should_notify else 'false'}\\n")
+    output.write(f"has_baseline={'true' if has_baseline else 'false'}\\n")
 
-print(f"Fetched {len(raw_html)} HTML characters; visible-content fingerprint: {digest}")
+print(
+    f"Fetched {len(raw_html)} HTML characters; monitored department section "
+    f"({len(canonical)} normalized characters, {link_count} links); fingerprint: {digest}"
+)
 if should_notify:
-    print("Page change detected; notification required.")
+    print("Department content change detected; notification required.")
 elif not has_baseline:
     print("No prior snapshot exists; this run will establish the initial baseline.")
 else:
-    print("No meaningful page-content change detected.")
+    print("No meaningful department-content change detected.")
