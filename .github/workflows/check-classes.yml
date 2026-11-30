@@ -33,9 +33,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .page-state/snapshot.sha256
-          key: ceramics-page-snapshot-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ceramics-page-snapshot-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ceramics-page-snapshot-
+            ceramics-page-snapshot-v2-
 
       - name: Check ceramics page for changes
         id: check
@@ -55,7 +55,7 @@ jobs:
 
       - name: Send page-change notification
         id: notify
-        if: inputs.test_email == false && inputs.baseline_only != true && steps.check.outputs.page_changed == 'true'
+        if: inputs.test_email == false && steps.check.outputs.page_changed == 'true'
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
