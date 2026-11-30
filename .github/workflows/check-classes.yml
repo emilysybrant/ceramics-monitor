@@ -33,23 +33,23 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .page-state/snapshot.sha256
-          key: ceramics-page-snapshot-\${{ github.run_id }}-\${{ github.run_attempt }}
+          key: ${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ceramics-page-snapshot-
 
       - name: Check ceramics page for changes
         id: check
         env:
-          CATCH_UP: \${{ inputs.catch_up }}
+          CATCH_UP: ${{ inputs.catch_up }}
         run: python monitor.py
 
       - name: Send test notification
         if: inputs.test_email == true
         env:
-          RESEND_API_KEY: \${{ secrets.RESEND_API_KEY }}
-          RESEND_FROM_EMAIL: \${{ secrets.RESEND_FROM_EMAIL }}
-          NOTIFY_EMAIL: \${{ secrets.NOTIFY_EMAIL }}
-          NOTIFY_EMAIL_2: \${{ secrets.NOTIFY_EMAIL_2 }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          NOTIFY_EMAIL_2: ${{ secrets.NOTIFY_EMAIL_2 }}
           TEST_MODE: "true"
         run: python notify.py
 
@@ -57,10 +57,10 @@ jobs:
         id: notify
         if: inputs.test_email == false && steps.check.outputs.page_changed == 'true'
         env:
-          RESEND_API_KEY: \${{ secrets.RESEND_API_KEY }}
-          RESEND_FROM_EMAIL: \${{ secrets.RESEND_FROM_EMAIL }}
-          NOTIFY_EMAIL: \${{ secrets.NOTIFY_EMAIL }}
-          NOTIFY_EMAIL_2: \${{ secrets.NOTIFY_EMAIL_2 }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          NOTIFY_EMAIL_2: ${{ secrets.NOTIFY_EMAIL_2 }}
         run: python notify.py
 
       - name: Save the new page snapshot
