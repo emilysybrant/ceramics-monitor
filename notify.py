@@ -24,15 +24,15 @@ page_url = "https://www.evanstonartcenter.org/school/dept/adult-classes-departme
 if test_mode:
     subject = "Test: your ceramics page-change monitor email is working"
     message = (
-        "This is a test notification from your Evanston Art Center ceramics page-change monitor.\\n\\n"
+        "This is a test notification from your Evanston Art Center ceramics page-change monitor.\n\n"
         "If you received this email, the monitor can successfully send messages to the configured recipients."
     )
 else:
     subject = "The Evanston Art Center ceramics page has changed"
     message = (
-        "The ceramics department page has changed since the previous check.\\n\\n"
-        "The monitor compares the page's visible text and links, rather than looking for a particular term or season.\\n\\n"
-        f"View the updated page: {page_url}\\n\\n"
+        "The ceramics department page has changed since the previous check.\n\n"
+        "The monitor compares the page's visible text and links, rather than looking for a particular term or season.\n\n"
+        f"View the updated page: {page_url}\n\n"
         "This alert is sent once per detected page version."
     )
 
