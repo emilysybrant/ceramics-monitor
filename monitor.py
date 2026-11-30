@@ -128,8 +128,8 @@ STATE_DIR.mkdir(parents=True, exist_ok=True)
 (STATE_DIR / "current.sha256").write_text(digest + "\n", encoding="utf-8")
 
 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-    output.write(f"page_changed={'true' if should_notify else 'false'}\\n")
-    output.write(f"has_baseline={'true' if has_baseline else 'false'}\\n")
+    output.write(f"page_changed={'true' if should_notify else 'false'}\n")
+    output.write(f"has_baseline={'true' if has_baseline else 'false'}\n")
 
 print(
     f"Fetched {len(raw_html)} HTML characters; monitored department section "
