@@ -33,7 +33,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .page-state/snapshot.sha256
-          key: ${{ github.run_id }}-${{ github.run_attempt }}
+          key: ceramics-page-snapshot-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ceramics-page-snapshot-
 
