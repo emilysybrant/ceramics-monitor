@@ -1,18 +1,24 @@
-# Evanston Art Center ceramics class monitor
+# Evanston Art Center ceramics page-change monitor
 
-Checks the Evanston Art Center ceramics department page every 20 minutes for the appearance of **Spring 2027** classes. When detected, it sends one email and records that the alert has been sent so it does not repeatedly email.
+Checks the Evanston Art Center ceramics department page every 20 minutes via cron-job.org. It compares the page's visible text and links with the previous successful snapshot and emails the configured recipients when that content changes. It does not depend on a season name or keyword.
 
 Page monitored: https://www.evanstonartcenter.org/school/dept/adult-classes-department/ceramics
 
-## One-time setup
+## Notifications
 
-1. Create a free account at [Resend](https://resend.com/) and generate an API key.
-2. In this GitHub repository, open **Settings → Secrets and variables → Actions**.
-3. Choose **New repository secret**.
-4. Add a secret named `RESEND_API_KEY` and paste the API key as the value.
-5. Add a second repository secret named `NOTIFY_EMAIL` with the notification recipient address as its value.
-6. Open **Actions**, select **Check Spring 2027 ceramics classes**, and choose **Run workflow** once to test the setup.
+The GitHub Actions workflow uses these repository secrets:
 
-The first email uses Resend's default `onboarding@resend.dev` sender. Resend may restrict test sending to the email address associated with the Resend account until a sending domain is verified. If so, use the same recipient address for the Resend account or verify a domain you control and update the sender in `notify.py`.
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL`
+- `NOTIFY_EMAIL`
+- `NOTIFY_EMAIL_2` (optional)
 
-GitHub scheduled workflows are best-effort; a run can start later than the scheduled time during periods of high load. The 20-minute schedule is not a guaranteed delivery SLA.
+A page version triggers one alert. The new snapshot is saved only after the page check and any required notification step succeed, so a failed email does not silently consume the change.
+
+## Scheduling
+
+cron-job.org is the sole scheduler. It should call the GitHub Actions `workflow_dispatch` endpoint every 20 minutes and explicitly pass `test_email: false`. GitHub Actions does not have a built-in cron schedule for this workflow.
+
+## First run and catch-up
+
+The first production run establishes a baseline without treating the entire existing page as a change. To send a one-time catch-up notification for the page as it currently exists, manually run the workflow with `test_email: false` and `catch_up: true`. Subsequent scheduled runs should omit `catch_up` (or pass false).
